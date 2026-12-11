@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1014">
+<title>3D nyomtatás árazó</title>
+<style>
+:root{
+  --bg:#0e1014; --card:#171a21; --card2:#1d212a; --line:#2a303c; --txt:#e8ebf1; --mut:#8f98a8;
+  --acc:#5eead4; --acc2:#818cf8; --warn:#fbbf24; --r:14px;
+  --c-mat:#60a5fa; --c-mach:#fbbf24; --c-lab:#c084fc; --c-ext:#f472b6; --c-scrap:#94a3b8; --c-fee:#fb923c; --c-prof:#34d399;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:1100px;margin:0 auto}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header h1 span{color:var(--acc)}
+.iconbtn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 13px;font-size:14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.iconbtn:hover{border-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:0 16px 24px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.stickycol{position:sticky;top:12px}.bottombar{display:none!important}body{padding-bottom:24px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);font-weight:600}
+.stack{display:grid;gap:16px}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);padding:5px;border-radius:var(--r)}
+.tab{background:transparent;border:0;color:var(--mut);padding:10px 8px;border-radius:10px;cursor:pointer;font:inherit;text-align:center}
+.tab b{display:block;font-size:15px;color:inherit}
+.tab small{display:block;font-size:12px;margin-top:2px;font-variant-numeric:tabular-nums}
+.tab.on{background:linear-gradient(135deg,#1f3b3a,#232a4d);color:var(--txt);box-shadow:inset 0 0 0 1px var(--acc)}
+.tab.on small{color:var(--acc)}
+
+/* levels */
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lv{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 8px;cursor:pointer;font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:96px}
+.lv .n{font-size:11px;color:var(--mut)}
+.lv .t{font-weight:600;font-size:13.5px;line-height:1.2}
+.lv .m{font-size:11.5px;color:var(--mut);margin-top:auto}
+.lv.on{border-color:var(--acc);background:#16282a;box-shadow:0 0 0 1px var(--acc)}
+.lv.on .n{color:var(--acc)}
+@media(max-width:380px){.lv .t{font-size:12.5px}}
+
+/* fields */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f.full{grid-column:1/-1}
+label,.lbl{font-size:12.5px;color:var(--mut)}
+input[type=number],input[type=text],select{width:100%;background:#0f1218;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;font:inherit;min-height:44px;outline:none}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(94,234,212,.15)}
+.suffix{position:relative}
+.suffix input{padding-right:46px}
+.suffix i{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mut);font-style:normal;font-size:13px;pointer-events:none}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.row .narrow{flex:0 0 88px}
+.seg{display:inline-flex;background:#0f1218;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;width:100%}
+.seg button{flex:1;background:transparent;border:0;color:var(--mut);border-radius:8px;padding:8px 6px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--acc2);color:#0b0d13;font-weight:600}
+.hint{font-size:12px;color:var(--mut);margin:2px 0 0}
+.sw{display:flex;align-items:center;gap:10px;background:#0f1218;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.sw input{display:none}
+.sw .tr{width:38px;height:22px;border-radius:99px;background:#333a48;position:relative;flex:none;transition:.15s}
+.sw .tr::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+.tr{background:var(--acc)}
+.sw input:checked+.tr::after{left:19px;background:#0b0d13}
+.sw span.tx{font-size:13.5px;line-height:1.3}
+.sep{height:1px;background:var(--line);margin:14px 0}
+
+/* result */
+.hero{background:linear-gradient(145deg,#15302f 0%,#1a2040 100%);border:1px solid #2c4a4a;border-radius:var(--r);padding:18px}
+.hero .cap{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#9fd9d0}
+.hero .big{font-size:clamp(38px,11vw,54px);font-weight:800;line-height:1.05;margin:4px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.hero .big small{font-size:.45em;font-weight:600;color:#9fd9d0;margin-left:4px;letter-spacing:0}
+.hero .tot{font-size:16px;color:var(--txt);margin-top:6px}
+.hero .tot b{font-variant-numeric:tabular-nums}
+.hero .pre{font-size:12px;color:var(--mut);margin-top:6px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .k{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:20px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.kpi.profit .v{color:var(--c-prof)}
+.kpi.neg .v{color:#f87171}
+.bar{display:flex;height:22px;border-radius:99px;overflow:hidden;background:#0f1218;border:1px solid var(--line);margin-bottom:14px}
+.bar div{height:100%;transition:width .25s}
+.leg{display:grid;gap:8px}
+.leg .it{display:grid;grid-template-columns:12px 1fr auto 46px;gap:8px;align-items:center;font-size:14px}
+.leg .dot{width:12px;height:12px;border-radius:4px}
+.leg .am{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.leg .pc{font-variant-numeric:tabular-nums;color:var(--mut);text-align:right;font-size:12.5px}
+.leg .it.sum{border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+.note{font-size:12px;color:var(--mut);margin-top:12px;line-height:1.5}
+
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(14,16,20,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.bottombar .l{font-size:12px;color:var(--mut)}
+.bottombar .p{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}
+.bottombar .r{text-align:right;font-size:12.5px;color:var(--mut)}
+.bottombar .r b{color:var(--c-prof);font-variant-numeric:tabular-nums}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.ov.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--line);width:100%;max-width:680px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.modal{border-radius:18px}}
+.modal h3{margin:0;font-size:18px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;position:sticky;top:-18px;background:var(--card);padding:4px 0 10px;z-index:2}
+.modal h4{margin:18px 0 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:1px;color:var(--mut)}
+.ft{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;margin-bottom:8px;align-items:center}
+.lt{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;align-items:center;font-size:13px}
+.lt .h{font-size:11.5px;color:var(--mut)}
+.btn{background:var(--acc);color:#07110f;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line);font-weight:500}
+.btn.danger{color:#f87171;border-color:#5b2b2b}
+.del{background:transparent;border:1px solid var(--line);color:#f87171;border-radius:10px;height:44px;cursor:pointer;font-size:16px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#243032;border:1px solid var(--acc);color:var(--txt);padding:8px 14px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+.toast.show{opacity:1}
+
+textarea{width:100%;background:#0f1218;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;font:inherit;min-height:70px;outline:none;resize:vertical}
+textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(94,234,212,.15)}
+.pdfbtn{width:100%;font-size:15px}
+.chip{display:inline-block;background:#16282a;border:1px solid var(--acc);color:var(--acc);border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:600}
+.stackf{display:grid;gap:12px}
+
+/* ---------- ÁRAJÁNLAT NÉZET ---------- */
+#quoteView{display:none;position:fixed;inset:0;z-index:70;background:#cfd3db;overflow:auto;color:#111827}
+#quoteView.show{display:block}
+.qbar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#0e1014;color:#e8ebf1;padding:10px 14px}
+.qbar span{font-size:12.5px;color:#9aa3b2;flex:1 1 220px}
+.qbar .btn{min-height:40px;padding:8px 14px}
+.qpage{background:#fff;color:#111827;max-width:794px;margin:16px auto;padding:44px 48px 40px;box-shadow:0 6px 30px rgba(0,0,0,.25);font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.5}
+.qpage *{box-sizing:border-box}
+.q-head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-top:6px solid #0f766e;padding-top:18px}
+.q-title{font-size:30px;font-weight:800;letter-spacing:1.5px;color:#0f172a;margin:0;line-height:1.1}
+.q-num{color:#0f766e;font-weight:600;margin-top:4px}
+.q-issuer{text-align:right;white-space:pre-line;font-size:13px;color:#334155}
+.q-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:26px 0 8px}
+.q-meta .k{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#64748b}
+.q-meta .v{font-weight:600;font-size:15px;word-break:break-word}
+.q-desc{margin:14px 0 4px;color:#334155;white-space:pre-line}
+.q-h{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#0f766e;font-weight:700;margin:26px 0 8px}
+.q-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.q-tbl th{background:#f1f5f9;color:#475569;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;text-align:right;padding:9px 10px;border-bottom:2px solid #cbd5e1}
+.q-tbl td{padding:11px 10px;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:top;font-variant-numeric:tabular-nums}
+.q-tbl th:first-child,.q-tbl td:first-child{text-align:center;width:34px}
+.q-tbl th.l,.q-tbl td.l{text-align:left}
+.q-tbl tr{page-break-inside:avoid;break-inside:avoid}
+.q-tbl tr.cur td{background:#f0fdfa;font-weight:600}
+.q-total{display:flex;justify-content:space-between;align-items:center;margin-top:14px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:14px 18px;page-break-inside:avoid;break-inside:avoid}
+.q-total .k{font-weight:700;font-size:15px;color:#0f172a}
+.q-total .v{font-size:26px;font-weight:800;color:#0f766e;font-variant-numeric:tabular-nums}
+.q-avg{font-size:11.5px;color:#64748b;margin-top:6px;text-align:right}
+.q-note{white-space:pre-line;color:#334155;border-left:3px solid #0f766e;padding:2px 0 2px 12px}
+.q-foot{margin-top:30px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:11.5px;color:#94a3b8;display:flex;justify-content:space-between;gap:12px}
+.q-sect{page-break-inside:avoid;break-inside:avoid}
+@media(max-width:640px){.qpage{margin:0;padding:24px 16px;box-shadow:none}.q-head{flex-direction:column}.q-issuer{text-align:left}.q-title{font-size:24px}.q-tbl th,.q-tbl td{padding:8px 4px;font-size:12px}.q-total .v{font-size:20px}}
+
+/* összegek, mennyiségek, egységárak soha nem törnek ketté */
+.q-tbl td:not(.l),.q-total .v,.q-avg{white-space:nowrap}
+@media(max-width:640px){.q-tbl td:not(.l),.q-total .v,.q-avg{white-space:normal}}
+@media print{
+  .q-tbl td:not(.l),.q-total .v,.q-avg{white-space:nowrap!important}
+  .q-tbl td.l{width:auto}
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  body>*:not(#quoteView){display:none!important}
+  #quoteView{display:block!important;position:static!important;overflow:visible!important;background:#fff!important}
+  .qbar{display:none!important}
+  .qpage{margin:0!important;padding:15mm 18mm!important;box-shadow:none!important;max-width:none!important;width:auto!important;font-size:12.5pt}
+  .qpage,.qpage *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🖨️ 3D nyomtatás <span>árazó</span></h1>
+  <button class="iconbtn" id="openSet" aria-label="Beállítások">⚙️ Beállítások</button>
+</header>
+
+<main>
+  <div class="stack">
+    <div class="tabs" id="tabs">
+      <button class="tab" data-mode="market"><b>Piaci ár</b><small id="tabM">–</small></button>
+      <button class="tab" data-mode="friend"><b>Baráti ár</b><small id="tabF">–</small></button>
+    </div>
+
+    <section class="card">
+      <h2>Minőségi / komplexitási szint</h2>
+      <div class="levels" id="levels"></div>
+      <p class="hint" id="lvHint"></p>
+    </section>
+
+    <section class="card">
+      <h2>Anyag</h2>
+      <div class="grid2">
+        <div class="f"><label for="filament">Filament profil</label><select id="filament"></select></div>
+        <div class="f"><label for="fprice">Ár (a profilba mentődik)</label><div class="suffix"><input type="number" id="fprice" inputmode="decimal" min="0" step="100"><i>Ft/kg</i></div></div>
+        <div class="f"><label for="weight">Tárgy súlya</label><div class="suffix"><input type="number" id="weight" data-k="weight" inputmode="decimal" min="0" step="any"><i>g</i></div></div>
+        <div class="f"><label for="waste">Hulladék / support ráhagyás</label><div class="suffix"><input type="number" id="waste" data-k="waste" inputmode="decimal" min="0" step="1"><i>%</i></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Nyomtatás</h2>
+      <div class="grid2">
+        <div class="f full"><span class="lbl">Nyomtatási idő</span>
+          <div class="row">
+            <div class="suffix"><input type="number" data-k="h" inputmode="numeric" min="0" step="1" aria-label="óra"><i>óra</i></div>
+            <div class="suffix"><input type="number" data-k="m" inputmode="numeric" min="0" max="59" step="1" aria-label="perc"><i>perc</i></div>
+          </div>
+        </div>
+        <div class="f"><label for="qty">Darabszám</label><input type="number" id="qty" data-k="qty" inputmode="numeric" min="1" step="1"></div>
+        <div class="f"><span class="lbl">A súly és az idő…</span>
+          <div class="seg" id="basis"><button data-v="piece">1 darabra</button><button data-v="batch">összesen</button></div>
+        </div>
+      </div>
+      <p class="hint" id="basisHint"></p>
+    </section>
+
+    <section class="card">
+      <h2>Munkaidő</h2>
+      <div class="grid2">
+        <div class="f full"><span class="lbl">CAD tervezési / módosítási idő</span>
+          <div class="row"><input type="number" data-k="cad" inputmode="decimal" min="0" step="any" aria-label="CAD idő">
+            <div class="seg narrow" id="cadUnit" style="width:auto;flex:0 0 112px"><button data-v="min">perc</button><button data-v="h">óra</button></div></div>
+        </div>
+        <div class="f full"><label class="sw"><input type="checkbox" data-k="cadSpread"><span class="tr"></span><span class="tx" id="spreadTx"></span></label></div>
+        <div class="f full" id="cadFriendWrap"><label class="sw"><input type="checkbox" data-k="cadFriend"><span class="tr"></span><span class="tx">CAD-idő felszámítása baráti áron</span></label></div>
+        <div class="f full"><span class="lbl">Utómunka (csiszolás, festés, gőzölés, szerelés) – darabonként</span>
+          <div class="row"><input type="number" data-k="post" inputmode="decimal" min="0" step="any" aria-label="Utómunka idő">
+            <div class="seg" id="postUnit" style="width:auto;flex:0 0 112px"><button data-v="min">perc</button><button data-v="h">óra</button></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Egyéb</h2>
+      <div class="grid2">
+        <div class="f"><label for="parts">Kiegészítő alkatrészek (LED, mágnes, csavar)</label><div class="suffix"><input type="number" id="parts" data-k="parts" inputmode="decimal" min="0" step="10"><i>Ft/db</i></div></div>
+        <div class="f"><label for="pack">Csomagolási költség</label><div class="suffix"><input type="number" id="pack" data-k="pack" inputmode="decimal" min="0" step="10"><i>Ft/db</i></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack stickycol" id="results">
+    <div class="hero">
+      <div class="cap" id="heroCap">Eladási ár / darab</div>
+      <div class="big" id="unitPrice">–</div>
+      <div class="tot" id="totPrice"></div>
+      <div class="pre" id="preRound"></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi profit" id="kpiProfit"><div class="k">Tiszta haszon / db</div><div class="v" id="profitUnit">–</div><div class="s" id="profitTot"></div></div>
+      <div class="kpi"><div class="k">Önköltség / db</div><div class="v" id="costUnit">–</div><div class="s" id="marginPct"></div></div>
+    </div>
+    <section class="card">
+      <h2>Miből áll össze az ár? (darabonként)</h2>
+      <div class="bar" id="bar"></div>
+      <div class="leg" id="leg"></div>
+      <p class="note" id="modeNote"></p>
+    </section>
+    <button class="btn pdfbtn" id="openQuote">📄 PDF árajánlat készítése</button>
+  </div>
+</main>
+
+<div class="bottombar" id="bbar">
+  <div><div class="l" id="bbL">Piaci ár / db</div><div class="p" id="bbP">–</div></div>
+  <div class="r"><div id="bbT"></div><div>haszon: <b id="bbH">–</b> ↑</div></div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Beállítások">
+    <div class="mh"><h3>⚙️ Beállítások</h3><button class="iconbtn" id="closeSet">Kész ✓</button></div>
+    <div class="grid2">
+      <div class="f"><label>Áramár</label><div class="suffix"><input type="number" data-s="kwh" inputmode="decimal" min="0" step="1"><i>Ft/kWh</i></div></div>
+      <div class="f"><label>Nyomtató átlagfogyasztása</label><div class="suffix"><input type="number" data-s="watt" inputmode="decimal" min="0" step="10"><i>W</i></div></div>
+      <div class="f"><label>Gépkopás</label><div class="suffix"><input type="number" data-s="wear" inputmode="decimal" min="0" step="5"><i>Ft/óra</i></div></div>
+      <div class="f"><label>Piactér jutalék / adó</label><div class="suffix"><input type="number" data-s="fee" inputmode="decimal" min="0" max="60" step="0.5"><i>%</i></div></div>
+      <div class="f"><label>Piaci óradíj</label><div class="suffix"><input type="number" data-s="rateMarket" inputmode="decimal" min="0" step="100"><i>Ft/óra</i></div></div>
+      <div class="f"><label>Baráti óradíj</label><div class="suffix"><input type="number" data-s="rateFriend" inputmode="decimal" min="0" step="100"><i>Ft/óra</i></div></div>
+      <div class="f"><label>Baráti biztonsági szorzó</label><div class="suffix"><input type="number" data-s="friendMult" inputmode="decimal" min="1" step="0.01"><i>×</i></div></div>
+    </div>
+
+    <h4>Szintek paraméterei</h4>
+    <div class="lt"><span class="h">Szint</span><span class="h">Selejt %</span><span class="h">Piaci szorzó ×</span><span class="h">Munkadíj ×</span></div>
+    <div id="lvTable"></div>
+
+    <h4>Filament profilok</h4>
+    <div id="ftTable"></div>
+    <button class="btn ghost" id="addFil">+ Új filament</button>
+
+    <div class="acts">
+      <button class="btn danger ghost" id="resetAll">Alaphelyzet</button>
+    </div>
+    <p class="hint">A beállítások automatikusan mentődnek a böngésző localStorage-ába (ezen az eszközön, ebben a böngészőben).</p>
+  </div>
+</div>
+<div class="ov" id="qov">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Árajánlat adatai">
+    <div class="mh"><h3>📄 Árajánlat adatai</h3><button class="iconbtn" id="closeQ">Mégse</button></div>
+    <div class="stackf">
+      <div class="f"><label for="qName">Tárgy / projekt neve</label><input type="text" id="qName" maxlength="120" placeholder="pl. Egyedi 3D nyomtatott modell"></div>
+      <div class="f"><label for="qDesc">Rövid műszaki leírás</label><textarea id="qDesc" maxlength="600"></textarea></div>
+      <div class="grid2">
+        <div class="f"><label for="qClient">Ügyfél neve (opcionális)</label><input type="text" id="qClient" maxlength="100"></div>
+        <div class="f"><label for="qNum">Ajánlatszám</label><input type="text" id="qNum" maxlength="40"></div>
+      </div>
+      <div class="f"><label for="qIssuer">Kiállító (név, elérhetőség – opcionális, megjegyzi)</label><textarea id="qIssuer" maxlength="300" style="min-height:56px" placeholder="Név&#10;e-mail / telefon"></textarea></div>
+      <div class="f"><span class="lbl">Árazási mód a PDF-ben</span><div><span class="chip" id="qMode">Piaci ár</span> <span class="hint">– az éppen aktív fül számait használja</span></div></div>
+      <label class="sw"><input type="checkbox" id="qCompare" checked><span class="tr"></span><span class="tx">Mennyiségi összehasonlító táblázat (1 db / 5 db / 10 db) megjelenítése az ajánlat alján</span></label>
+      <div class="f"><label for="qNote">Érvényesség / megjegyzés</label><textarea id="qNote" maxlength="500"></textarea></div>
+    </div>
+    <div class="acts"><button class="btn" id="genQ">Előnézet és PDF mentés</button></div>
+    <p class="hint">Az ajánlatban nem szerepel az önköltség, az óradíj, a selejt és a haszonkulcs, csak az ügyfélnek szóló tételek.</p>
+  </div>
+</div>
+<div id="quoteView">
+  <div class="qbar"><button class="iconbtn" id="qBack">← Vissza</button><span>A nyomtatási ablakban a célnál válaszd a „Mentés PDF-ként” lehetőséget.</span><button class="btn" id="qPrint">🖨️ Nyomtatás / PDF mentése</button></div>
+  <div class="qpage" id="qpage"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================= ADATOK ======================= */
+const LS_S='arazo.settings.v2', LS_I='arazo.inputs.v2';
+const LEVEL_INFO=[
+  {n:'1.',t:'Gyors / Egyszerű',d:'„Csak kinyomtatom”'},
+  {n:'2.',t:'Standard termék',d:'Átlagos utómunka'},
+  {n:'3.',t:'Kiállítási / Egyedi',d:'Sok CAD és utómunka'}
+];
+const DEF_S=()=>({
+  kwh:50, watt:160, wear:70, rateMarket:4500, rateFriend:1500, fee:0, friendMult:1.15,
+  levels:[{scrap:5,mult:1.6,labor:1},{scrap:10,mult:2.2,labor:1},{scrap:20,mult:3.0,labor:1.3}],
+  filaments:[
+    {id:'pla',name:'PLA',price:5500},{id:'petg',name:'PETG',price:6000},{id:'abs',name:'ABS',price:7000},
+    {id:'asa',name:'ASA',price:8500},{id:'tpu',name:'TPU',price:9500}
+  ]
+});
+const DEF_I=()=>({mode:'market',level:1,filament:'pla',weight:50,waste:10,h:3,m:0,qty:1,basis:'piece',
+  cad:0,cadUnit:'min',cadSpread:true,cadFriend:false,post:15,postUnit:'min',parts:0,pack:150});
+
+/* ======================= SZÁMÍTÁS ======================= */
+/*MARK-CALC-START*/
+function ceil490_990(x){ if(x<=490) return 490; return 490+500*Math.ceil((x-490)/500-1e-9); }
+function calc(s,i,mode){
+  const N=Math.max(1,Math.floor(+i.qty||1));
+  const lv=s.levels[i.level]||s.levels[0];
+  const fil=s.filaments.find(f=>f.id===i.filament)||s.filaments[0]||{price:0};
+  let w=+i.weight||0, t=(+i.h||0)+(+i.m||0)/60;
+  if(i.basis==='batch'){ w/=N; t/=N; }               // darabra vetítve
+  const market=mode==='market';
+  const material=w/1000*(+fil.price||0)*(1+(+i.waste||0)/100);
+  const energy=t*(+s.watt||0)/1000*(+s.kwh||0);
+  const wear=t*(+s.wear||0);
+  const base=material+energy+wear;
+  const scrapPct=market?(+lv.scrap||0)/100:0;
+  const scrap=base*scrapPct;                          // csak anyag + gép/áram után
+  const rate=market?(+s.rateMarket||0)*(+lv.labor||1):(+s.rateFriend||0);
+  const cadOn=market||!!i.cadFriend;                  // baráti módban kapcsolható
+  const cadH=cadOn?(+i.cad||0)/(i.cadUnit==='h'?1:60):0;
+  const postH=(+i.post||0)/(i.postUnit==='h'?1:60);
+  const cadCost=cadH*rate*(i.cadSpread?1/N:1);
+  const labor=cadCost+postH*rate;
+  const extras=(+i.parts||0)+(+i.pack||0);
+  const cost=base+scrap+labor+extras;                 // önköltség / db (munkadíjjal)
+  let raw,price,fee=0;
+  if(market){
+    const mult=+lv.mult||1, feeP=Math.min(0.9,(+s.fee||0)/100);
+    // nettó = (anyag+gép/áram)×(1+selejt)×szorzó + munkadíj×munkadíj-szorzó + kiegészítők/csomagolás
+    const net=base*(1+scrapPct)*mult+labor+extras;
+    raw=net/(1-feeP);
+    price=ceil490_990(raw);
+    fee=price*feeP;
+  }else{
+    raw=cost*Math.max(1,+s.friendMult||1);
+    price=Math.max(100,Math.round(raw/100)*100);       // legközelebbi 100 Ft
+  }
+  const profit=price-fee-cost;
+  return {N,price,raw,fee,cost,profit,total:price*N,profitTotal:profit*N,
+    parts:{material,machine:energy+wear,energy,wear,labor,extras,scrap,fee,profit}};
+}
+
+function normPiece(i){
+  const N=Math.max(1,Math.floor(+i.qty||1));
+  if(i.basis!=='batch') return {...i};
+  const tm=((+i.h||0)*60+(+i.m||0))/N;
+  return {...i,basis:'piece',weight:(+i.weight||0)/N,h:0,m:tm};
+}
+/* Ügyfélnek szóló ár q darabra. i = darabra normalizált bemenet. */
+function quotePrice(s,i,mode,q){
+  const ii={...i,qty:q}, market=mode==='market';
+  const effCad=(market||i.cadFriend)?(+i.cad||0):0;
+  if(!(effCad>0&&i.cadSpread)){
+    const r=calc(s,ii,mode); return {split:false,unit:r.price,total:r.price*q,avg:r.price,q};
+  }
+  const r0=calc(s,{...ii,cad:0},mode);
+  const lv=s.levels[i.level]||s.levels[0];
+  const cadH=effCad/(i.cadUnit==='h'?1:60);
+  let cadFee;
+  if(market){
+    const rate=(+s.rateMarket||0)*(+lv.labor||1), feeP=Math.min(0.9,(+s.fee||0)/100);
+    cadFee=Math.max(100,Math.ceil(cadH*rate/(1-feeP)/100-1e-9)*100);
+  }else{
+    cadFee=Math.max(100,Math.round(cadH*(+s.rateFriend||0)*Math.max(1,+s.friendMult||1)/100)*100);
+  }
+  const total=cadFee+r0.price*q;
+  return {split:true,cadFee,unit:r0.price,total,avg:total/q,q};
+}
+/*MARK-CALC-END*/
+
+/* ======================= ÁLLAPOT ======================= */
+let S=load(LS_S,DEF_S()), I=load(LS_I,DEF_I());
+function load(k,def){
+  try{const v=JSON.parse(localStorage.getItem(k)); if(v&&typeof v==='object') return merge(def,v);}catch(e){}
+  return def;
+}
+function merge(d,v){ // sekély+tömb tudatos összefésülés
+  const o={...d};
+  for(const k in v){ if(Array.isArray(d[k])){ if(Array.isArray(v[k])&&v[k].length) o[k]=v[k]; } else if(typeof d[k]==='object'&&d[k]) o[k]=merge(d[k],v[k]); else o[k]=v[k]; }
+  return o;
+}
+function save(){ try{localStorage.setItem(LS_S,JSON.stringify(S));localStorage.setItem(LS_I,JSON.stringify(I));}catch(e){} }
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const nf=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:0,useGrouping:'always'});
+const ft=n=>nf.format(Math.round(n))+' Ft';
+const pct=n=>(isFinite(n)?nf.format(Math.round(n)):'0')+'%';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1400);}
+
+/* ======================= FELÜLET ======================= */
+function buildLevels(){
+  $('#levels').innerHTML='';
+  LEVEL_INFO.forEach((L,idx)=>{
+    const b=document.createElement('button'); b.className='lv'; b.dataset.i=idx;
+    const lv=S.levels[idx];
+    b.innerHTML=`<span class="n">${L.n}</span><span class="t">${L.t}</span><span class="m">selejt ${lv.scrap}% · ${String(lv.mult).replace('.',',')}×</span>`;
+    b.onclick=()=>{I.level=idx;save();render();};
+    $('#levels').appendChild(b);
+  });
+}
+function buildFilaments(){
+  const sel=$('#filament'); sel.innerHTML='';
+  S.filaments.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.name;sel.appendChild(o);});
+  if(!S.filaments.find(f=>f.id===I.filament)) I.filament=S.filaments[0]?.id;
+  sel.value=I.filament;
+  const f=S.filaments.find(f=>f.id===I.filament); $('#fprice').value=f?f.price:'';
+}
+function syncInputs(){
+  $$('[data-k]').forEach(e=>{
+    const k=e.dataset.k;
+    if(e.type==='checkbox') e.checked=!!I[k]; else if(document.activeElement!==e) e.value=I[k];
+  });
+  $$('#basis button').forEach(b=>b.classList.toggle('on',b.dataset.v===I.basis));
+  $$('#cadUnit button').forEach(b=>b.classList.toggle('on',b.dataset.v===I.cadUnit));
+  $$('#postUnit button').forEach(b=>b.classList.toggle('on',b.dataset.v===I.postUnit));
+}
+
+const COLORS={material:['Anyag','--c-mat'],machine:['Gép + áram','--c-mach'],labor:['Munkadíj','--c-lab'],extras:['Kiegészítők + csomagolás','--c-ext'],scrap:['Selejt-tartalék','--c-scrap'],fee:['Jutalék / adó','--c-fee'],profit:['Tiszta haszon','--c-prof']};
+
+function az(n){ // „az 5 darabon” / „a 4 darabon”
+  const s=String(Math.floor(n)),d=s[0],l=s.length;
+  if(l===1) return (n===1||n===5)?'az':'a';
+  if(l===2||l===3) return d==='5'?'az':'a';
+  if(l===4) return (d==='1'||d==='5')?'az':'a';
+  return 'a';
+}
+function render(){
+  // szintek
+  $$('.lv').forEach(b=>b.classList.toggle('on',+b.dataset.i===I.level));
+  const lv=S.levels[I.level];
+  $('#lvHint').textContent=I.mode==='friend'?'Baráti módban a szint nem módosítja az árat (nincs selejt-tartalék és árrés-szorzó).':`Piaci módban: selejtkockázat ${lv.scrap}%, árrés-szorzó ${String(lv.mult).replace('.',',')}×`+(lv.labor!==1?`, emelt munkadíj (${String(lv.labor).replace('.',',')}×)`:'')+'.';
+  $$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.mode===I.mode));
+  syncInputs();
+  const N=Math.max(1,Math.floor(+I.qty||1));
+  $('#basisHint').textContent=N>1?(I.basis==='piece'?`A megadott súly és idő 1 darabra vonatkozik; ${N} db esetén a teljes tétel ${nf.format((+I.weight||0)*N)} g.`:`A megadott súly és idő mind a(z) ${N} darabra együtt vonatkozik, a program elosztja.`):'';
+  $('#spreadTx').textContent=I.cadSpread?`CAD díj egyszeri költség, elosztva ${az(N)} ${N} darabon`:'CAD díj minden darabnál külön számolódik';
+  $('#cadFriendWrap').style.display=I.mode==='friend'?'':'none';
+
+  const M=calc(S,I,'market'), F=calc(S,I,'friend'), R=I.mode==='market'?M:F;
+  $('#tabM').textContent=ft(M.price)+' / db'; $('#tabF').textContent=ft(F.price)+' / db';
+
+  $('#heroCap').textContent=(I.mode==='market'?'Piaci eladási ár':'Baráti ár')+' / darab';
+  $('#unitPrice').innerHTML=nf.format(R.price)+'<small>Ft</small>';
+  $('#totPrice').innerHTML=R.N>1?`Összesen ${R.N} db: <b>${ft(R.total)}</b>`:'Egy darab, összesen: <b>'+ft(R.total)+'</b>';
+  $('#preRound').textContent=I.mode==='market'?`Kerekítés előtt: ${ft(R.raw)} → 490/990-re végződő ár`:`Kerekítés előtt: ${ft(R.raw)} → legközelebbi 100 Ft-ra kerekítve`;
+  $('#profitUnit').textContent=ft(R.profit);
+  $('#profitTot').textContent=R.N>1?`összesen ${ft(R.profitTotal)}`:'';
+  $('#kpiProfit').classList.toggle('neg',R.profit<0);
+  $('#costUnit').textContent=ft(R.cost);
+  $('#marginPct').textContent=`haszon az árból: ${pct(R.price?R.profit/R.price*100:0)}`;
+
+  // diagram
+  const order=['material','machine','labor','extras','scrap','fee','profit'];
+  const P=R.parts, tot=order.reduce((a,k)=>a+Math.max(0,P[k]),0)||1;
+  $('#bar').innerHTML=''; $('#leg').innerHTML='';
+  order.forEach(k=>{
+    const v=P[k]; if(v<=0.5) return;
+    const [lab,col]=COLORS[k];
+    const d=document.createElement('div'); d.style.width=(v/tot*100)+'%'; d.style.background=`var(${col})`; d.title=`${lab}: ${ft(v)}`;
+    $('#bar').appendChild(d);
+    const it=document.createElement('div'); it.className='it';
+    let label=lab; if(k==='machine') label+=` <span style="color:var(--mut);font-size:12px">(áram ${nf.format(P.energy)}, kopás ${nf.format(P.wear)})</span>`;
+    it.innerHTML=`<span class="dot" style="background:var(${col})"></span><span>${label}</span><span class="am">${ft(v)}</span><span class="pc">${pct(v/tot*100)}</span>`;
+    $('#leg').appendChild(it);
+  });
+  const sum=document.createElement('div'); sum.className='it sum';
+  sum.innerHTML=`<span></span><span><b>Eladási ár</b></span><span class="am">${ft(R.price)}</span><span class="pc">100%</span>`;
+  $('#leg').appendChild(sum);
+  const fx=v=>String(v).replace('.',',');
+  $('#modeNote').textContent=I.mode==='market'
+    ?`Piaci nettó ár = ((anyag + gép/áram) × (1 + selejt ${lv.scrap}%) × ${fx(lv.mult)} szorzó) + (munkadíj × ${fx(lv.labor)} munkadíj-szorzó) + kiegészítők és csomagolás. `+(S.fee>0?`Erre jön a ${fx(S.fee)}% jutalék/adó, `:'Jutalék/adó nincs (0%), ')+`a végén 490/990 Ft-ra kerekítés. A tiszta haszon a jutalék és minden költség (a munkadíjad is) után marad.`
+    :`Baráti ár = (anyag + gép/áram + kiegészítők + ${nf.format(S.rateFriend)} Ft/órás jelképes munkadíj`+(I.cadFriend?' CAD-idővel együtt':', CAD-idő nélkül')+`) × ${fx(S.friendMult)} biztonsági szorzó, jutalék nélkül, a legközelebbi 100 Ft-ra kerekítve.`;
+
+  // alsó sáv (mobil)
+  $('#bbL').textContent=(I.mode==='market'?'Piaci ár':'Baráti ár')+' / db';
+  $('#bbP').textContent=ft(R.price);
+  $('#bbT').textContent=R.N>1?`összesen ${ft(R.total)}`:'';
+  $('#bbH').textContent=ft(R.profit);
+}
+
+/* ======================= ESEMÉNYEK ======================= */
+$$('#tabs .tab').forEach(t=>t.onclick=()=>{I.mode=t.dataset.mode;save();render();});
+$$('[data-k]').forEach(e=>e.addEventListener('input',()=>{
+  const k=e.dataset.k;
+  if(e.type==='checkbox') I[k]=e.checked; else I[k]=e.value===''?0:parseFloat(String(e.value).replace(',','.'))||0;
+  save();render();
+}));
+function seg(sel,key){$$(sel+' button').forEach(b=>b.onclick=()=>{I[key]=b.dataset.v;save();render();});}
+seg('#basis','basis');seg('#cadUnit','cadUnit');seg('#postUnit','postUnit');
+$('#filament').onchange=e=>{I.filament=e.target.value;buildFilaments();save();render();};
+$('#fprice').addEventListener('input',e=>{
+  const f=S.filaments.find(f=>f.id===I.filament); if(f){f.price=parseFloat(e.target.value)||0;save();render();}
+});
+$('#bbar').onclick=()=>$('#results').scrollIntoView({behavior:'smooth',block:'start'});
+
+/* --- beállítások --- */
+function buildSettings(){
+  $$('[data-s]').forEach(e=>e.value=S[e.dataset.s]);
+  const lt=$('#lvTable'); lt.innerHTML='';
+  S.levels.forEach((l,idx)=>{
+    const r=document.createElement('div'); r.className='lt';
+    r.innerHTML=`<span>${LEVEL_INFO[idx].n} ${LEVEL_INFO[idx].t.split(' ')[0]}</span>`;
+    ['scrap','mult','labor'].forEach(k=>{
+      const inp=document.createElement('input'); inp.type='number'; inp.step=k==='scrap'?'1':'0.05'; inp.min='0'; inp.inputMode='decimal'; inp.value=l[k];
+      inp.oninput=()=>{l[k]=parseFloat(inp.value)||0;save();buildLevels();render();};
+      r.appendChild(inp);
+    });
+    lt.appendChild(r);
+  });
+  const ftb=$('#ftTable'); ftb.innerHTML='';
+  S.filaments.forEach((f,idx)=>{
+    const r=document.createElement('div'); r.className='ft';
+    const n=document.createElement('input'); n.type='text'; n.value=f.name; n.maxLength=30;
+    n.oninput=()=>{f.name=n.value||'Névtelen';save();refreshFilSelect();};
+    const p=document.createElement('input'); p.type='number'; p.value=f.price; p.min='0'; p.step='100'; p.inputMode='decimal'; p.title='Ft/kg';
+    p.oninput=()=>{f.price=parseFloat(p.value)||0;save();if(f.id===I.filament)$('#fprice').value=f.price;render();};
+    const d=document.createElement('button'); d.className='del'; d.textContent='✕'; d.setAttribute('aria-label','Törlés');
+    d.onclick=()=>{ if(S.filaments.length<=1){toast('Legalább egy profil kell');return;} S.filaments.splice(idx,1); save(); buildSettings(); buildFilaments(); render(); };
+    r.append(n,p,d); ftb.appendChild(r);
+  });
+}
+function refreshFilSelect(){const v=I.filament;buildFilaments();$('#filament').value=v;}
+$$('[data-s]').forEach(e=>e.addEventListener('input',()=>{S[e.dataset.s]=parseFloat(String(e.value).replace(',','.'))||0;save();render();}));
+$('#addFil').onclick=()=>{S.filaments.push({id:'f'+Date.now().toString(36),name:'Új filament',price:8000});save();buildSettings();buildFilaments();render();};
+$('#openSet').onclick=()=>{buildSettings();$('#ov').classList.add('show');};
+const closeSet=()=>{$('#ov').classList.remove('show');buildLevels();buildFilaments();render();toast('Beállítások mentve ✓');};
+$('#closeSet').onclick=closeSet;
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSet();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('show'))closeSet();});
+$('#resetAll').onclick=()=>{ if(confirm('Visszaállítod az összes beállítást és bemenetet az alapértékekre?')){S=DEF_S();I=DEF_I();save();buildSettings();buildLevels();buildFilaments();render();toast('Alaphelyzet');} };
+
+/* ======================= ÁRAJÁNLAT ======================= */
+const LS_Q='arazo.quote.v1';
+let Q={}; try{Q=JSON.parse(localStorage.getItem(LS_Q))||{};}catch(e){}
+let lastAutoDesc='', lastAutoNum='';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+function autoNum(){const d=new Date();return `AJ-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;}
+function autoDesc(){const f=S.filaments.find(f=>f.id===I.filament);return `FDM 3D nyomtatott termék, anyaga: ${f?f.name:'PLA'}.`;}
+$('#openQuote').onclick=()=>{
+  const d=$('#qDesc'), n=$('#qNum');
+  const ad=autoDesc(); if(!d.value||d.value===lastAutoDesc) d.value=ad; lastAutoDesc=ad;
+  const an=autoNum(); if(!n.value||n.value===lastAutoNum) n.value=an; lastAutoNum=an;
+  $('#qIssuer').value=Q.issuer||''; $('#qNote').value=Q.note!=null?Q.note:'Az ajánlat 15 napig érvényes.';
+  $('#qCompare').checked=Q.compare!==false;
+  $('#qMode').textContent=I.mode==='market'?'Piaci ár':'Baráti ár';
+  $('#qov').classList.add('show');
+};
+$('#closeQ').onclick=()=>$('#qov').classList.remove('show');
+$('#qov').addEventListener('click',e=>{if(e.target.id==='qov')$('#qov').classList.remove('show');});
+
+function buildQuote(o){
+  const mode=I.mode, base=normPiece(I), N=Math.max(1,Math.floor(+I.qty||1));
+  const main=quotePrice(S,base,mode,N);
+  const pname=o.name||'3D nyomtatott termék';
+  const effCad=(mode==='market'||I.cadFriend)?(+I.cad||0):0;
+  let rows=[];
+  if(main.split){
+    rows.push(['Egyszeri CAD-tervezés és 3D modell előkészítés','1 tétel',main.cadFee,main.cadFee]);
+    rows.push([`${pname} – 3D nyomtatás és utómunka`,`${N} db`,main.unit,main.unit*N]);
+  }else{
+    rows.push([`${pname} – ${effCad>0?'tervezés, ':''}3D nyomtatás és utómunka`,`${N} db`,main.unit,main.unit*N]);
+  }
+  const date=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'});
+  let h=`<div class="q-head"><div><h1 class="q-title">ÁRAJÁNLAT</h1><div class="q-num">${esc(o.num)}</div></div>`+
+    (o.issuer?`<div class="q-issuer">${esc(o.issuer)}</div>`:'')+`</div>`;
+  h+=`<div class="q-meta"><div><div class="k">Dátum</div><div class="v">${esc(date)}</div></div>`+
+     `<div><div class="k">Ajánlatszám</div><div class="v">${esc(o.num)}</div></div>`+
+     (o.client?`<div><div class="k">Ügyfél</div><div class="v">${esc(o.client)}</div></div>`:'')+
+     `<div><div class="k">Tárgy</div><div class="v">${esc(pname)}</div></div></div>`;
+  if(o.desc) h+=`<div class="q-desc">${esc(o.desc)}</div>`;
+  h+=`<div class="q-h">Tételek</div><table class="q-tbl"><colgroup><col style="width:5%"><col style="width:53%"><col style="width:12%"><col style="width:15%"><col style="width:15%"></colgroup>`+
+     `<thead><tr><th>#</th><th class="l">Megnevezés</th><th>Mennyiség</th><th>Egységár</th><th>Összesen</th></tr></thead><tbody>`;
+  rows.forEach((r,k)=>{h+=`<tr><td>${k+1}</td><td class="l">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${ft(r[2])}</td><td>${ft(r[3])}</td></tr>`;});
+  h+=`</tbody></table><div class="q-total"><span class="k">Végösszeg</span><span class="v">${ft(main.total)}</span></div>`;
+  if(main.split) h+=`<div class="q-avg">Átlagos darabár a tervezési díjjal együtt: ${ft(main.avg)} / db</div>`;
+  if(o.compare){
+    const qs=[1,5,10].map(q=>quotePrice(S,base,mode,q)), sp=qs.some(x=>x.split);
+    h+=`<div class="q-sect"><div class="q-h">Mennyiségi összehasonlítás</div><table class="q-tbl"><thead><tr><th class="l" style="text-align:left;width:auto">Mennyiség</th>`+
+       (sp?`<th>Nyomtatás egységára</th><th>Összesen (tervezéssel)</th><th>Átlagos darabár</th>`:`<th>Darabár</th><th>Összesen</th>`)+`</tr></thead><tbody>`;
+    qs.forEach(x=>{
+      h+=`<tr class="${x.q===N?'cur':''}"><td class="l" style="text-align:left;width:auto">${x.q} db</td>`+
+        (sp?`<td>${ft(x.unit)}</td><td>${ft(x.total)}</td><td>${ft(x.avg)}</td>`:`<td>${ft(x.unit)}</td><td>${ft(x.total)}</td>`)+`</tr>`;
+    });
+    h+=`</tbody></table></div>`;
+  }
+  if(o.note) h+=`<div class="q-sect"><div class="q-h">Megjegyzés</div><div class="q-note">${esc(o.note)}</div></div>`;
+  h+=`<div class="q-foot"><span>Az árak forintban (Ft) értendők.</span><span>${esc(o.num)} · ${esc(date)}</span></div>`;
+  $('#qpage').innerHTML=h;
+}
+$('#genQ').onclick=()=>{
+  const o={name:$('#qName').value.trim(),desc:$('#qDesc').value.trim(),client:$('#qClient').value.trim(),
+    num:$('#qNum').value.trim()||autoNum(),issuer:$('#qIssuer').value.trim(),compare:$('#qCompare').checked,note:$('#qNote').value.trim()};
+  Q={issuer:o.issuer,note:o.note,compare:o.compare};
+  try{localStorage.setItem(LS_Q,JSON.stringify(Q));}catch(e){}
+  buildQuote(o);
+  $('#qov').classList.remove('show');
+  $('#quoteView').classList.add('show'); $('#quoteView').scrollTop=0;
+  $('#quoteView').dataset.num=o.num;
+};
+$('#qBack').onclick=()=>$('#quoteView').classList.remove('show');
+let _title=document.title;
+$('#qPrint').onclick=()=>{ _title=document.title; document.title=$('#quoteView').dataset.num||'Arajanlat'; window.print(); };
+window.addEventListener('afterprint',()=>{document.title=_title;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#qov').classList.remove('show');}});
+
+buildLevels();buildFilaments();render();
+</script>
+</body>
+</html>
